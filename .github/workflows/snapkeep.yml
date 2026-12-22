@@ -50,7 +50,7 @@ jobs:
           <details><summary>如何保存图集和视频？</summary><p>粘贴公开作品分享文案，点击解析，再选择要保存的视频或图片。接口不稳定时，请尝试完整作品链接。旧版安卓需要卸载后再安装。</p></details>
           <details><summary>如何在 iPhone 上使用？</summary><p>用 Safari 打开独立网页，点分享，选“添加到主屏幕”。打开媒体后可用分享菜单存储到“文件”，图片也可长按保存。</p></details>
           <details><summary>本机操作记录</summary><p id="log"></p><button id="erase">删除记录</button></details>
-          <details id="install" open><summary>安装拾存 · 免费测试版</summary><p>iPhone 请在 Safari 中打开，点分享 → 添加到主屏幕。</p><a href="https://github.com/${{ github.repository }}/releases/latest/download/SnapKeep.apk">下载安卓 APK ↓</a><p>Android 10 及以上 · 测试签名，后续版本可能需要卸载重装。</p></details>
+          <details id="install" open><summary>安装拾存 · 免费测试版</summary><p>iPhone 请在 Safari 中打开，点分享 → 添加到主屏幕。</p><a href="https://github.com/nordunpowderparts/snapkeep/releases/latest/download/SnapKeep.apk">下载安卓 APK ↓</a><p>Android 10 及以上 · 测试签名，后续版本可能需要卸载重装。</p></details>
           <aside hidden id="sponsor"></aside>
           <script>
           if(location.hostname==='appassets.androidplatform.net')document.getElementById('install').remove();
@@ -185,6 +185,12 @@ jobs:
           assert.equal(items({data:{play:'https://v16m.tiktokcdn-us.com/abc'}})[0][1],'mp4');
           assert.equal(items({data:{url:'https://example.org/1'}}).length,0);
           JS
+      - name: Compile Android app
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/build-tools/35.0.0:$PATH"
+          J="$ANDROID_HOME/platforms/android-35/android.jar"
           cat >Main.java <<'JAVA'
           package app.snapkeep.mobile;
           import android.app.*;
