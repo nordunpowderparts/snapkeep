@@ -35,15 +35,34 @@ jobs:
               const page=await browser.newPage({viewport:{width:390,height:844}});
               page.on('pageerror',e=>console.log(e.message));
               await page.goto('https://nordunpowderparts.github.io/snapkeep/?check='+Date.now());
-              await page.getByText('SNAPKEEP 0.2').waitFor({timeout:15000});
+              await page.getByText('SNAPKEEP 0.3').waitFor({timeout:15000});
+              const cors={'Access-Control-Allow-Origin':'*'};
+              await page.route('https://api.odysphere.tech/**',r=>r.fulfill({headers:cors,status:503,json:{}}));
+              await page.route('https://sns-webpic-qc.xhscdn.com/**',r=>r.fulfill({headers:cors,contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+sLZkAAAAASUVORK5CYII=','base64')}));
               await page.route('https://api.bugpk.com/**',r=>r.fulfill({headers:{'Access-Control-Allow-Origin':'*'},json:{code:200,data:r.request().url().includes('xhsjx')?{imgurl:['https://sns-webpic-qc.xhscdn.com/1','https://sns-webpic-qc.xhscdn.com/2']}:{url:'https://v3.douyinvod.com/v'}}}));
-              for(const [url,count] of [['https://v.douyin.com/demo/',1],['http://xhslink.com/a/test',2],['https://www.tiktok.com/@scout2015/video/6718335390845095173',1]]){
+              for(const [url,count] of [['https://v.douyin.com/demo/',1],['http://xhslink.com/a/test',2]]){
                 await page.fill('textarea','分享 '+url+' 点击查看');
                 await page.click('#go');
                 await page.locator('#results button').nth(count-1).waitFor({timeout:23000});
+                if(count===2){
+                  const [down]=await Promise.all([page.waitForEvent('download',{timeout:10000}),page.locator('#results button').first().click()]);
+                  if(!down.suggestedFilename().endsWith('.png')||await down.failure())throw Error('Image fixture failed');
+                  console.log('Fixture PNG download OK')
+                }
                 console.log('results',await page.locator('#results').innerText());
                 if(!page.url().startsWith('https://nordunpowderparts.github.io/snapkeep/'))throw Error('Unexpected navigation');
               }
+              await page.unrouteAll();
+              await page.fill('textarea','https://www.douyin.com/video/7589124148631309608');
+              await page.click('#go');
+              await page.locator('#results button').first().waitFor({timeout:40000});
+              console.log('Live resolver OK');
+              const [media]=await Promise.all([page.waitForEvent('download',{timeout:65000}),page.locator('#results button').first().click()]);
+              const fs=require('fs'),path=await media.path();
+              const head=Buffer.alloc(16);fs.readSync(fs.openSync(path,'r'),head,0,16,0);
+              if(head.toString('ascii',4,8)!=='ftyp')throw Error('Invalid video signature');
+              console.log('Live MP4 downloaded bytes',fs.statSync(path).size);
+              await media.delete()
             }finally{await browser.close()}
           })().catch(e=>{console.error(e);process.exit(1)})
           JS
