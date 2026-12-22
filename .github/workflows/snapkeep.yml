@@ -16,12 +16,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
       - name: Build
         shell: bash
         run: |
           set -euo pipefail
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
           export PATH="$ANDROID_HOME/build-tools/35.0.0:$PATH"
           J="$ANDROID_HOME/platforms/android-35/android.jar"
           mkdir -p site classes dex res/drawable-nodpi
