@@ -1,0 +1,33 @@
+name: EasyDown free-only check
+on: workflow_dispatch
+permissions: {}
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Test public examples without paid processing
+        env:
+          EASYDOWN_TOKEN: ${{ secrets.EASYDOWN_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import requests,os,time
+          token=os.getenv('EASYDOWN_TOKEN','').strip()
+          if not token: raise SystemExit('EASYDOWN_TOKEN missing')
+          types=set()
+          for i,n in enumerate(['67f75b07000000000b0154b3','671e2c6500000000210016b9','6a51ee42000000001702879f','6a5381ff0000000020039e5d']):
+            try:
+              r=requests.post('https://api.easydown.org/api/v1/platforms/xiaohongshu/parse',headers={'X-Max-Credits':'0','Authorization':'Bearer '+token},json={'url':'https://www.xiaohongshu.com/explore/'+n},allow_redirects=False,timeout=22)
+              print('sample',i,'HTTP',r.status_code)
+              if r.status_code in (401,403,429):break
+              if r.status_code==200:
+                media=r.json()['data']['media']
+                for k in ('videos','images'):
+                  links=[item for item in (media.get(k) or []) if isinstance(item,dict) and str(item.get('url','')).startswith('https://')]
+                  print(k,len(links))
+                  if links:types.add(k)
+            except Exception as e: print(type(e).__name__)
+            time.sleep(2)
+          if len(types)!=2: raise SystemExit('Free results unconfirmed for one or both media types')
+          PY
