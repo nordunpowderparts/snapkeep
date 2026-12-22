@@ -41,7 +41,7 @@ jobs:
           <style>
           *{box-sizing:border-box}body{margin:auto;max-width:520px;padding:28px 20px 40px;color:#123c34;background:#eff8f4;font:16px/1.6 system-ui}header,nav{display:flex;align-items:center;justify-content:space-between}b{font-size:22px}i{background:#0b6454;color:white;padding:5px 11px;border-radius:13px;font-style:normal}small,p,summary{color:#50716a;font-size:14px}h1{margin:32px 0 12px;font-size:27px}section{padding:16px;background:white;border-radius:22px;box-shadow:0 8px 30px #163e3410}textarea,button,a{font:inherit;border:0;border-radius:13px}textarea{padding:12px;resize:vertical;width:100%;background:#f4f8f7;color:inherit}button,a{display:inline-block;padding:10px 14px;background:#dcf5e9;color:#065344;cursor:pointer;text-decoration:none}nav{margin:8px 0;gap:8px}#go{background:#086854;color:white;flex:1}#msg{overflow-wrap:anywhere}details{margin:18px 0}summary{cursor:pointer}#open{max-width:100%;overflow-wrap:anywhere}a[hidden]{display:none}
           #results div{margin-top:12px}#results video,#results img{display:block;width:100%;max-height:380px;object-fit:contain;margin-top:8px}#results small{display:block}</style>
-          <header><b><i>↓</i> 拾存</b><small>SNAPKEEP 0.3</small></header>
+          <header><b><i>↓</i> 拾存</b><small>SNAPKEEP 0.3.1</small></header>
           <h1>想保存什么？</h1>
           <section><textarea rows="4" aria-label="媒体链接" placeholder="粘贴抖音、小红书、TikTok 分享文案或媒体直链"></textarea>
           <nav><button id="paste">粘贴</button><button id="clear">清空</button><button id="go">解析 / 保存 ↓</button></nav>
@@ -136,17 +136,18 @@ jobs:
           if(response.ok&&/^(image|video)\//.test(response.headers.get('content-type')||'')){res=response;break}
           response.body?.cancel()}catch{}finally{clearTimeout(limit)}}
           if(!res)throw Error();
-          if(!res.ok||! /^(image|video)\//.test(res.headers.get('content-type')||'')||Number(res.headers.get('content-length'))>67108864)throw Error();
-          let reader=res.body.getReader(),parts=[],n=0;while(true){let a=await reader.read();if(a.done)break;n+=a.value.length;if(n>67108864){await reader.cancel();throw Error()}parts.push(a.value);status.textContent=" 已读取 "+(n/1048576).toFixed(1)+" MB"}
-          if(!n||c.signal.aborted)throw Error();
-          let blob=new Blob(parts,{type:res.headers.get('content-type')}),a=document.createElement('a');
+          const bytes=Number(res.headers.get('content-length'));
+          if(bytes>268435456){await res.body.cancel();throw Error()}
+          status.textContent=bytes?' 正在接收 '+(bytes/1048576).toFixed(1)+' MB，请保持页面打开…':' 正在接收文件…';
+          let blob=await res.blob(),a=document.createElement('a');
+          if(!blob.size||c.signal.aborted||blob.size>268435456)throw Error();
           let suffix=({'image/png':'png','image/webp':'webp','image/jpeg':'jpg','image/avif':'avif','video/mp4':'mp4'})[blob.type.split(';')[0]]||ext;
           a.href=URL.createObjectURL(blob);a.download='SnapKeep-'+Date.now()+'.'+suffix;a.textContent='点此保存文件';btn.replaceWith(a);status.textContent='';a.click();
           if(navigator.canShare&&navigator.share){let files=[new File([blob],a.download,{type:blob.type})];if(navigator.canShare({files})){let share=document.createElement('button');share.textContent='分享 / 存到相册';share.onclick=()=>navigator.share({files}).catch(()=>{});row.append(share)}}c.signal.addEventListener('abort',()=>URL.revokeObjectURL(a.href));
           }catch{
           if(c.signal.aborted)return;
           let el=document.createElement(ext==='mp4'?'video':'img');el.controls=true;el.playsInline=true;el.src=url;el.onerror=()=>{status.textContent=' 媒体源限制访问或链接已过期，请重新解析。';btn.disabled=false;el.remove()};
-          btn.after(el);status.textContent=ext==='mp4'?' 浏览器无法直接保存，请尝试播放器的下载或分享菜单。':' 请长按图片保存。';
+          btn.after(el);status.textContent=ext==='mp4'?' 文件超过 256 MB 或浏览器无法直接保存，请尝试播放器的下载或分享菜单。':' 请长按图片保存。';
           }
           };
           }return
@@ -264,7 +265,7 @@ jobs:
           }
           JAVA
           cat >AndroidManifest.xml <<'XML'
-          <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.snapkeep.mobile" android:versionCode="3" android:versionName="0.3">
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.snapkeep.mobile" android:versionCode="4" android:versionName="0.3.1">
           <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="35"/>
           <uses-permission android:name="android.permission.INTERNET"/>
           <application android:icon="@drawable/icon" android:label="拾存" android:allowBackup="false" android:usesCleartextTraffic="false" android:theme="@android:style/Theme.Material.Light.NoActionBar">
@@ -290,7 +291,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          gh release create "test-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" SnapKeep.apk SHA256SUMS.txt --target "$GITHUB_SHA" --latest --title "拾存 0.3 · 公开测试" --notes "Android 10 及以上。临时签名，更新可能需要卸载重装。增加备用解析服务、媒体地址重试和图片格式识别。小红书及部分图集仍可能解析失败。"
+          gh release create "test-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" SnapKeep.apk SHA256SUMS.txt --target "$GITHUB_SHA" --latest --title "拾存 0.3.1 · 公开测试" --notes "Android 10 及以上。临时签名，更新可能需要卸载重装。增加备用解析服务、媒体地址重试和图片格式识别。小红书及部分图集仍可能解析失败。"
   web:
     needs: build
     runs-on: ubuntu-latest
