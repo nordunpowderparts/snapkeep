@@ -14,10 +14,10 @@ jobs:
           samples=['https://www.douyin.com/note/7635876375336879226','https://www.iesdouyin.com/share/slides/7635876375336879226/','http://xhslink.com/o/7j8gukR4S8N','http://xhslink.com/o/845VVSPvjYR','http://xhslink.com/o/4iU6H2cknfb','https://xhslink.com/a/QhK6W3h7Le7V']
           headers={'Origin':'https://nordunpowderparts.github.io'}
           for i,url in enumerate(samples):
-            for api in ['https://api.odysphere.tech/jiexi']+(['https://api.mu-jie.cc/xhs'] if i in (2,3) else []):
+            for api in ['https://api.odysphere.tech/jiexi']+(['https://api.bugpk.com/api/xhsimg'] if i in (2,4) else []):
               try:
                 time.sleep(1.2)
-                requests.get(api,params={'url':url},headers=headers,timeout=14)
+                r=requests.get(api,params={'url':url},headers=headers,timeout=14)
                 print(i,api,r.status_code,r.headers.get('Access-Control-Allow-Origin'))
                 j=r.json()
                 d=j.get('data') or j
