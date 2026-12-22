@@ -1,0 +1,21 @@
+services:
+  snapkeep:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      BIND: 0.0.0.0
+      PORT: 8080
+      DB_FILE: /data/snapkeep.db
+      TRUST_PROXY: "1"
+    ports:
+      - "127.0.0.1:18410:8080"
+    volumes:
+      - snapkeep_data:/data
+      - ./secrets:/run/secrets:ro
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+volumes:
+  snapkeep_data:

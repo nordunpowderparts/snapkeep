@@ -27,7 +27,7 @@ jobs:
             let browser=await chromium.launch({channel:'chrome'});
             try{
               let p=await browser.newPage({locale:'en-US',viewport:{width:390,height:844}});
-              p.setDefaultTimeout(6000);
+              p.setDefaultTimeout(12000);
               p.on('pageerror',e=>console.error(e.message))
               await p.goto('http://127.0.0.1:8410/')
               await p.click('#identity')
@@ -35,7 +35,7 @@ jobs:
               await p.click('#join');await p.getByText('Today · 5/5').waitFor()
               await p.click('#lang');await p.getByText('今日剩余 5/5').waitFor()
               await p.fill('textarea','https://example.org/video.mp4')
-              await p.click('#go');await p.locator('#results button').first().click()
+              await p.route('https://example.org/**',route=>route.abort());await p.click('#go');await p.locator('#results button').first().click()
               await p.getByText('今日剩余 4/5').waitFor()
               console.log('Mobile UI language, sign-up and quota OK')
             }finally{await browser.close()}

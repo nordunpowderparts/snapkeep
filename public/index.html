@@ -30,6 +30,7 @@ const el=id=>document.getElementById(id)
 const label=p=>en?({'抖音':'Douyin','小红书':'RedNote'}[p]||p):p
 document.documentElement.lang=en?'en':'zh-CN'
 document.title=en?'SnapKeep':'拾存'
+if(!hosted&&/^https:\/\/[a-z0-9.-]+$/i.test('MEMBERSHIP_SITE')){location.replace('MEMBERSHIP_SITE/')}
 el('lang').textContent=t('English','中文')
 el('lang').onclick=()=>{localStorage.setItem('language',en?'zh':'en');location.reload()}
 const panel=el('profile'),notice=el('notice'),offers=el('offers')
@@ -198,8 +199,8 @@ msg.textContent=(ep===endpoints[0]?t('正在解析',"Resolving "):t('正在尝�
 let timer;
 try{
 let ac=new AbortController();c.signal.addEventListener('abort',()=>ac.abort(),{once:true});timer=setTimeout(()=>ac.abort(),16000);
-let api=ep==='meridian'?'https://api.odysphere.tech/jiexi':ep==='tikwm'?'https://www.tikwm.com/api/':'https://api.bugpk.com/api/'+ep;
-let j;if(hosted){j={data:{},list:await api('resolve',{url:u.href})}}else if(ep==='meta')j=await metadata(u,ac.signal);else{let r=await fetch(api+'?url='+encodeURIComponent(u.href),{credentials:'omit',referrerPolicy:'no-referrer',signal:ac.signal,cache:'no-store'});
+let resolverURL=ep==='meridian'?'https://api.odysphere.tech/jiexi':ep==='tikwm'?'https://www.tikwm.com/api/':'https://api.bugpk.com/api/'+ep;
+let j;if(hosted){j={data:{},list:await api('resolve',{url:u.href})}}else if(ep==='meta')j=await metadata(u,ac.signal);else{let r=await fetch(resolverURL+'?url='+encodeURIComponent(u.href),{credentials:'omit',referrerPolicy:'no-referrer',signal:ac.signal,cache:'no-store'});
 j=await r.json()}if(task!==c)return;
 let list=hosted?j.list:items(j);if(!list.length)throw Error();
 msg.textContent=label(p)+(ep==='meta'?t(' · 公开预览（图片可能是封面）'," · Public preview (may show the cover)"):'')+t(' · 找到 '," · ")+list.length+t(' 个文件'," files");record(t('已解析 ',"Resolved ")+label(p));
@@ -237,6 +238,7 @@ a.href=URL.createObjectURL(blob);a.download='SnapKeep-'+Date.now()+'.'+suffix;a.
 if(navigator.canShare&&navigator.share){let files=[new File([blob],a.download,{type:blob.type})];if(navigator.canShare({files})){let share=document.createElement('button');share.textContent=t('分享 / 存到相册',"Share / Save");share.onclick=()=>navigator.share({files}).catch(()=>{});row.append(share)}}c.signal.addEventListener('abort',()=>URL.revokeObjectURL(a.href));
 }catch{
 if(c.signal.aborted)return;
+if(hosted&&!platform(u)){let direct=document.createElement('a');direct.href=url;direct.target='_blank';direct.rel='noopener noreferrer';direct.textContent=t('打开文件并保存','Open file to save');btn.replaceWith(direct);status.textContent='';return}
 let el=document.createElement(ext==='mp4'?'video':'img');el.controls=true;el.playsInline=true;el.src=url;el.onerror=()=>{status.textContent=t(' 媒体源限制访问或链接已过期，请重新解析。'," Source blocked or expired. Resolve again.");btn.disabled=false;el.remove()};
 btn.after(el);status.textContent=ext==='mp4'?t(' 文件超过 256 MB 或浏览器无法直接保存，请尝试播放器的下载或分享菜单。'," File over 256 MB or browser restriction. Try the player menu."):t(' 请长按图片保存。'," Press and hold to save.");
 }

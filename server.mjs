@@ -65,7 +65,7 @@ async function resolve(u,text){
  need(false,422)
 }
 const server=createServer(async(req,res)=>{
- const path=new URL(req.url,origin).pathname
+ const path=req.url.split('?')[0]
  const reply=(code,obj,type='application/json')=>{res.writeHead(code,{'Content-Type':type+'; charset=utf-8'});res.end(typeof obj==='string'?obj:JSON.stringify(obj))}
  res.setHeader('Cache-Control','no-store')
  res.setHeader('X-Content-Type-Options','nosniff')
@@ -74,6 +74,7 @@ const server=createServer(async(req,res)=>{
  res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src https: 'self'; img-src https: blob: data:; media-src https: blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'")
  try{
   if(req.method==='GET'&&path==='/')return reply(200,html,'text/html')
+  if(req.method==='GET'&&path==='/icon.png'){const icon=readFileSync('public/icon.png');res.writeHead(200,{'Content-Type':'image/png'});return res.end(icon)}
   if(req.method==='GET'&&path==='/health')return reply(200,{ok:true})
   need(req.method==='POST',404)
   let raw='';req.setEncoding('utf8')
