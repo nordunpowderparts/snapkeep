@@ -1,0 +1,44 @@
+name: Membership checks
+on:
+  workflow_dispatch:
+  push:
+    paths: ['*.mjs','public/**','.github/workflows/membership.yml','Dockerfile']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node test.mjs
+      - run: |
+          npm install --ignore-scripts playwright-core@1.56.1
+          ORIGIN=http://127.0.0.1:8410 PORT=8410 DB_FILE=/tmp/preview.db node server.mjs &
+          pid=$!
+          trap 'kill $pid' EXIT
+          sleep 1
+          node - <<'JS'
+          const {chromium}=require('playwright-core');
+          (async()=>{
+            let browser=await chromium.launch({channel:'chrome'});
+            try{
+              let p=await browser.newPage({locale:'en-US',viewport:{width:390,height:844}});
+              p.setDefaultTimeout(6000);
+              p.on('pageerror',e=>console.error(e.message))
+              await p.goto('http://127.0.0.1:8410/')
+              await p.click('#identity')
+              await p.fill('#uname','mobiletest');await p.fill('#pw','mobile-test-pass')
+              await p.click('#join');await p.getByText('Today · 5/5').waitFor()
+              await p.click('#lang');await p.getByText('今日剩余 5/5').waitFor()
+              await p.fill('textarea','https://example.org/video.mp4')
+              await p.click('#go');await p.locator('#results button').first().click()
+              await p.getByText('今日剩余 4/5').waitFor()
+              console.log('Mobile UI language, sign-up and quota OK')
+            }finally{await browser.close()}
+          })().catch(e=>{console.error(e);process.exit(1)})
+          JS
+      - run: docker build -t snapkeep .

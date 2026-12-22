@@ -1,0 +1,269 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#eff8f4"><meta name="referrer" content="no-referrer"><link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png"><title>拾存</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:520px;padding:28px 20px 40px;color:#123c34;background:#eff8f4;font:16px/1.6 system-ui}header,nav{display:flex;align-items:center;justify-content:space-between}b{font-size:22px}i{background:#0b6454;color:white;padding:5px 11px;border-radius:13px;font-style:normal}small,p,summary{color:#50716a;font-size:14px}h1{margin:32px 0 12px;font-size:27px}section{padding:16px;background:white;border-radius:22px;box-shadow:0 8px 30px #163e3410}textarea,button,a{font:inherit;border:0;border-radius:13px}textarea{padding:12px;resize:vertical;width:100%;background:#f4f8f7;color:inherit}button,a{display:inline-block;padding:10px 14px;background:#dcf5e9;color:#065344;cursor:pointer;text-decoration:none}nav{margin:8px 0;gap:8px}#go{background:#086854;color:white;flex:1}#msg{overflow-wrap:anywhere}details{margin:18px 0}summary{cursor:pointer}#open{max-width:100%;overflow-wrap:anywhere}a[hidden]{display:none}
+#results div{margin-top:12px}#results video,#results img{display:block;width:100%;max-height:380px;object-fit:contain;margin-top:8px}#results small{display:block}[hidden]{display:none!important}button,select{cursor:pointer}button:disabled{opacity:.55}#profile{margin-top:18px;overflow-wrap:anywhere}#profile button,#lang,#identity,select{font-size:14px;padding:9px 10px;margin:3px}#identity{color:white;background:#086854}input,select{background:#f3faf7;border:1px solid #d6ebe4;color:inherit;border-radius:10px;font:inherit;padding:10px}input{width:100%;margin:5px 0}#offers>div,article{border-top:1px solid #cce5dc;padding:10px 0}#offers strong{display:inline-block;min-width:128px}#notice{color:#983a23}#auth button:first-of-type{background:#086854;color:white}h1{margin-top:22px}#profile p{margin:7px 0 12px}header{flex-wrap:wrap}#profile h3{margin-bottom:5px}</style>
+<header><b><i>↓</i> 拾存</b><div><button id="lang">English</button><button id="identity"></button></div></header>
+<section id="profile" hidden>
+<p id="preview">当前为公开体验版，账号和收款尚未上线。请勿输入密码。</p>
+<form hidden id="auth"><label>用户名<input required autocomplete="username" id="uname" pattern="[A-Za-z0-9_]{4,32}" maxlength="32"></label><label>密码<input id="pw" autocomplete="current-password" type="password" required minlength="10" maxlength="128"></label>
+<small>用户名为 4–32 位字母、数字或下划线。密码至少 10 位，请妥善保管。</small><br><button id="signin">登录</button><button id="join">注册账号</button></form>
+<div id="mine"></div><p role="status" id="notice"></p>
+<h3>拾存 VIP</h3><select id="currency" aria-label="Currency"><option>CNY</option><option>USD</option></select>
+<p>免费账号每天可领取 5 个下载链接，北京时间零点重置。每张图片单独计数，同一结果当天重试不重复扣。VIP 不限每日次数。</p>
+<div id="offers"></div><small>单次付费，到期不自动扣款。续费时长顺延。</small>
+<div id="report"></div></section>
+<h1>想保存什么？</h1>
+<section><textarea rows="4" aria-label="媒体链接" placeholder="粘贴抖音、小红书、TikTok 分享文案或媒体直链"></textarea>
+<nav><button id="paste">粘贴</button><button id="clear">清空</button><button id="go">解析 / 保存 ↓</button></nav>
+<div role="status" id="msg"></div><a hidden id="open" target="_blank" rel="noopener noreferrer"></a><div id="results"></div></section>
+<p>抖音图集请粘贴作品分享链接。小红书暂未通过实测。点击解析将把公开作品链接（含必要参数）发送给 Meridian Nexus，失败时再试 BugPk（抖音、小红书）或 TikWM（TikTok），安卓还会尝试从公开作品页读取预览。不发送其他文案。请勿提交私密链接。仅保存你有权使用的内容。</p>
+<details><summary>如何保存图集和视频？</summary><p>粘贴公开作品分享文案，点击解析，再选择要保存的视频或图片。接口不稳定时，请尝试完整作品链接。旧版安卓需要卸载后再安装。</p></details>
+<details><summary>如何在 iPhone 上使用？</summary><p>用 Safari 打开独立网页，点分享，选“添加到主屏幕”。打开媒体后可用分享菜单存储到“文件”，图片也可长按保存。</p></details>
+<details><summary>本机操作记录</summary><p id="log"></p><button id="erase">删除记录</button></details>
+<details id="install" open><summary>安装拾存 · 免费测试版</summary><p>iPhone 请在 Safari 中打开，点分享 → 添加到主屏幕。</p><a href="https://github.com/nordunpowderparts/snapkeep/releases/latest/download/SnapKeep.apk">下载安卓 APK ↓</a><p>Android 10 及以上 · 测试签名，后续版本可能需要卸载重装。</p></details>
+<aside hidden id="sponsor"></aside>
+<script>
+const hosted=false;
+const en=(localStorage.getItem('language')||navigator.language).toLowerCase().startsWith('en')
+const t=(zh,eng)=>en?eng:zh
+const el=id=>document.getElementById(id)
+const label=p=>en?({'抖音':'Douyin','小红书':'RedNote'}[p]||p):p
+document.documentElement.lang=en?'en':'zh-CN'
+document.title=en?'SnapKeep':'拾存'
+el('lang').textContent=t('English','中文')
+el('lang').onclick=()=>{localStorage.setItem('language',en?'zh':'en');location.reload()}
+const panel=el('profile'),notice=el('notice'),offers=el('offers')
+let account=null,providers=[],prices={CNY30:990,CNY365:6800,USD30:399,USD365:2999}
+const date=x=>new Date(x).toLocaleString(en?'en-US':'zh-CN',{timeZone:'Asia/Shanghai'})
+function errorText(code){
+return ({400:t('用户名用 4 至 32 位字母、数字或下划线，密码 10 至 128 位。','Use 4–32 letters, numbers or underscores and a 10–128 character password.'),401:t('请登录并检查用户名和密码。','Sign in or check your credentials.'),402:t('今日 5 次已用完，可开通 VIP 或明天再来。','Daily limit reached. Get VIP or try tomorrow.'),403:t('没有访问权限。','Access denied.'),409:t('用户名已存在。','Username already taken.'),410:t('链接已过期，请重新解析。','Link expired. Resolve again.'),429:t('请求过多，请稍后再试。','Too many requests. Try again later.')})[code]||t('服务暂不可用，请稍后重试。','Service unavailable. Try again later.')}
+async function api(path,b={}){
+ const r=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)})
+ if(!r.ok)throw new Error(errorText(r.status))
+ return await r.json()
+}
+function line(parent,tag,str){
+ const n=document.createElement(tag);n.textContent=str;parent.append(n);return n
+}
+function action(parent,str,fn){
+ const a=line(parent,'button',str);a.type='button'
+ a.onclick=async()=>{a.disabled=true;notice.textContent='';try{await fn()}catch(e){notice.textContent=e.message}finally{a.disabled=false}}
+ return a
+}
+function money(c,x){return (c==='CNY'?'¥':'US$')+(x/100).toFixed(2)}
+function showUser(u){
+ account=u
+ el('identity').textContent=u?(u.vip>Date.now()?'VIP · '+date(u.vip):t('今日剩余 ','Today · ')+u.remaining+'/5') : hosted?t('登录 / 注册','Sign in / Join'):t('会员方案','VIP plans')
+ el('auth').hidden=!!u||!hosted
+ el('mine').replaceChildren()
+ if(u){
+  line(el('mine'),'strong',u.name)
+  line(el('mine'),'p',t('账号 ID ','Account ID ')+u.id)
+  action(el('mine'),t('我的订单','My orders'),async()=>displayOrders(await api('orders')))
+  if(u.admin)action(el('mine'),t('收入后台','Revenue'),admin)
+  action(el('mine'),t('退出','Sign out'),async()=>{await api('logout');location.replace('/')})
+ }
+ renderPlans()
+}
+function renderPlans(){
+ offers.replaceChildren()
+ let c=el('currency').value,keys=providers.filter(p=>(p==='paypal')===(c==='USD'))
+ for(const days of [30,365]){
+  let plan=c+days,row=line(offers,'div','')
+  line(row,'strong',money(c,prices[plan])+' / '+days+t(' 天',' days'))
+  if(account)for(const provider of keys)action(row,({alipay:t('支付宝','Alipay'),wechat:t('微信支付','WeChat Pay'),paypal:'PayPal'})[provider],async()=>{
+   let result=await api('buy',{plan,provider});location.assign(result.url)
+  })
+ }
+ if(!hosted||!keys.length)line(offers,'p',t('该币种收款尚未开通。','Payments in this currency are not enabled yet.'))
+}
+function displayOrders(rows,clear=true){
+ let out=el('report');if(clear)out.replaceChildren()
+ if(!rows.length)line(out,'p',t('暂无订单','No orders yet'))
+ for(let row of rows){
+  let card=line(out,'article','')
+  line(card,'strong',money(row.currency,row.amount)+' · '+(row.paid?t('已付','Paid'):t('未确认','Unconfirmed')))
+  line(card,'p',[row.name,row.provider,date(row.paid||row.created),row.id].filter(Boolean).join(' · '))
+ }
+}
+async function admin(){
+ let d=await api('admin'),out=el('report');out.replaceChildren()
+ line(out,'h3',t('收款总览','Payments received'))
+ line(out,'p',d.users+t(' 位用户 · ',' users · ')+d.vips+' VIP')
+ for(const c of ['CNY','USD']){
+  let r=d.revenue.find(x=>x.currency===c)||{gross:0,today:0,paid:0}
+  line(out,'strong',c+' · '+money(c,r.gross))
+  line(out,'p',t('今日 ','Today ')+money(c,r.today)+' · '+r.paid+t(' 笔已付',' paid orders'))
+ }
+ line(out,'small',t('北京时间 · 已确认收款总额，未扣手续费、退款和税费。最近 100 笔订单','Beijing time · Gross payments before fees, refunds and taxes. Latest 100 orders'))
+ displayOrders(d.orders,false)
+}
+el('identity').onclick=()=>{panel.hidden=!panel.hidden;if(!panel.hidden&&hosted)refresh()}
+el('currency').value=en?'USD':'CNY';el('currency').onchange=renderPlans
+el('auth').onsubmit=async ev=>{
+ ev.preventDefault();const btn=ev.submitter||el('signin');btn.disabled=true
+ try{const u=await api(btn.id==='join'?'register':'login',{name:el('uname').value,password:el('pw').value})
+ el('pw').value='';notice.textContent='';showUser(u);await refresh()}catch(e){notice.textContent=e.message}finally{btn.disabled=false}
+}
+async function refresh(){
+ try{let d=await api('me');providers=d.providers;prices=d.plans;showUser(d.user)}catch(e){notice.textContent=e.message}
+}
+el('preview').hidden=hosted
+showUser(null)
+if(hosted){
+ el('install').hidden=true
+ const order=new URLSearchParams(location.search).get('order')
+ if(order)panel.hidden=false
+ refresh().then(async()=>{
+  if(order&&account){const token=new URLSearchParams(location.search).get('token');if(token)await api('capture',{order,token}).catch(()=>{});
+   for(let i=0;i<10;i++){
+    let rows=await api('orders');displayOrders(rows)
+    if(rows.some(x=>x.id===order&&x.paid)){await refresh();notice.textContent=t('已确认付款，VIP 已更新。','Payment confirmed. VIP updated.');break}
+    notice.textContent=t('等待支付平台确认，请稍后查看订单。','Awaiting payment confirmation. Check orders later.')
+    await new Promise(r=>setTimeout(r,3000))
+   }
+   history.replaceState(null,'','/')
+  }
+ }).catch(()=>{})
+ window.addEventListener('pageshow',ev=>{if(ev.persisted)refresh()})
+}
+
+if(en){
+ const dict={"拾存":"SnapKeep","当前为公开体验版，账号和收款尚未上线。请勿输入密码。":"This is the public preview. Accounts and payments are not live. Do not enter a password.","用户名":"Username","密码":"Password","用户名为 4–32 位字母、数字或下划线。密码至少 10 位，请妥善保管。":"Use 4–32 letters, numbers or underscores for your username. Use at least 10 characters for your password and keep it safe.","登录":"Sign in","注册账号":"Create account","拾存 VIP":"SnapKeep VIP","免费账号每天可领取 5 个下载链接，北京时间零点重置。每张图片单独计数，同一结果当天重试不重复扣。VIP 不限每日次数。":"Free accounts get 5 download links per day, reset at midnight in Beijing. Each image counts once. Retrying the same result today is free. VIP has no daily limit.","单次付费，到期不自动扣款。续费时长顺延。":"Pay once, no automatic renewal. Renewals extend your existing term.","想保存什么？":"What would you like to save?","粘贴":"Paste","清空":"Clear","解析 / 保存 ↓":"Get media ↓","抖音图集请粘贴作品分享链接。小红书暂未通过实测。点击解析将把公开作品链接（含必要参数）发送给 Meridian Nexus，失败时再试 BugPk（抖音、小红书）或 TikWM（TikTok），安卓还会尝试从公开作品页读取预览。不发送其他文案。请勿提交私密链接。仅保存你有权使用的内容。":"Paste a Douyin share link for galleries. RedNote is unverified. Resolving sends the public URL to Meridian Nexus and, on failure, BugPk for Douyin or RedNote, or TikWM for TikTok. Android may also read public previews. Do not submit private links. Only save content you have permission to use.","如何保存图集和视频？":"How do I save galleries or videos?","粘贴公开作品分享文案，点击解析，再选择要保存的视频或图片。接口不稳定时，请尝试完整作品链接。旧版安卓需要卸载后再安装。":"Paste a public post, tap Get media, then select a video or image. If a short link fails, try the full post URL. Earlier Android builds may need to be uninstalled.","如何在 iPhone 上使用？":"How do I install on iPhone?","用 Safari 打开独立网页，点分享，选“添加到主屏幕”。打开媒体后可用分享菜单存储到“文件”，图片也可长按保存。":"Open in Safari. Tap Share, then Add to Home Screen.","本机操作记录":"Local activity","删除记录":"Clear history","安装拾存 · 免费测试版":"Install SnapKeep · Beta","iPhone 请在 Safari 中打开，点分享 → 添加到主屏幕。":"On iPhone, open in Safari and tap Share → Add to Home Screen.","下载安卓 APK ↓":"Download Android APK ↓","Android 10 及以上 · 测试签名，后续版本可能需要卸载重装。":"Android 10 or later. Test signature. You may need to uninstall the previous build."}
+ let walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT)
+ while(walker.nextNode()){let n=walker.currentNode,k=n.nodeValue.trim();if(Object.hasOwn(dict,k))n.nodeValue=dict[k]}
+ let box=document.querySelector('textarea');box.placeholder='Paste a Douyin, RedNote, TikTok or direct media link';box.setAttribute('aria-label','Media link')
+}
+
+if(location.hostname==='appassets.androidplatform.net')document.getElementById('install').remove();
+const q=s=>document.querySelector(s),box=q('textarea'),msg=q('#msg'),link=q('#open');
+let task,logs=[];
+try{logs=JSON.parse(localStorage.getItem('sc1')||'[]')}catch{}
+function render(){q('#log').innerText=logs.join('\n')||t('暂无记录',"No activity yet");try{localStorage.setItem('sc1',JSON.stringify(logs))}catch{}}
+render();q('#erase').onclick=()=>{logs=[];render()};
+function record(t){logs=[new Date().toLocaleString()+' '+t,...logs].slice(0,12);render()}
+function reset(){q("#results").replaceChildren();task?.abort();task=null;msg.textContent='';link.hidden=true;link.removeAttribute('href')}
+box.oninput=reset;q('#clear').onclick=()=>{reset();box.value='';box.focus()};
+q('#paste').onclick=async()=>{reset();try{box.value=await navigator.clipboard.readText()}catch{box.focus();msg.textContent=t('请长按输入框粘贴。',"Press and hold to paste.")}};
+function platform(u){
+const h=u.hostname;
+if(/(^|\.)douyin\.com$/.test(h)||h==='www.iesdouyin.com')return '抖音';
+if(/(^|\.)(xiaohongshu|xhslink|rednote)\.com$/.test(h))return '小红书';
+if(/(^|\.)tiktok\.com$/.test(h))return 'TikTok';
+return ''}
+function extract(t){
+for(let v of t.match(/https?:\/\/[^\s<>"，。！？【】《》、（）\u4e00-\u9fff]+/gi)||[]){
+try{let u=new URL(v.replace(/[),.;!]+$/,''));if(u.username||u.password||u.port)continue;
+if(platform(u)){u.protocol='https:';u.hash='';for(let k of [...u.searchParams.keys()])if(!['xsec_token','xsec_source','modal_id','item_id','note_id'].includes(k))u.searchParams.delete(k)}
+if(platform(u)==='抖音'){
+let post=u.pathname.match(/^\/(?:share\/)?(slides|note|video)\/(\d{15,22})\/?$/);
+if(post)return new URL('https://www.douyin.com/'+(post[1]==='video'?'video':'note')+'/'+post[2]);
+}
+if(u.protocol==='https:')return u}catch{}}
+throw Error()}
+
+async function metadata(u,signal){
+let res=await fetch('/meta?url='+encodeURIComponent(u.href),{signal});
+let html=await res.text(),data={images:[]};
+for(let [tag] of html.matchAll(/<meta\s[^>]{1,4096}>/gi)){
+let a={};for(let [,k,v] of tag.matchAll(/(property|name|content)\s*=\s*["']([^"']+)["']/gi))a[k.toLowerCase()]=v.replace(/&amp;/g,'&');
+let k=a.property||a.name;
+if(/^og:video(:url|:secure_url)?$/.test(k)&&!data.url)data.url=a.content;
+if(/^og:image(:url|:secure_url)?$/.test(k))data.images.push(a.content)}
+if(data.url)data.images=[];
+return {data}}
+function items(j){
+let d=j.data||{},out=new Map();
+function add(v,ext){
+if(Array.isArray(v)){v.forEach(x=>add(x,ext));return}
+if(typeof v==='object'&&v)v=v.image||v.image_url||v.url||v.src||v.url_list?.[0];
+if(typeof v!=='string'||out.size>=60)return;
+try{let m=new URL(v.replace(/^http:/,'https:'));
+if(m.protocol!=='https:'||m.port||m.username||m.password||!/(^|\.)(douyinpic|douyinvod|douyin|douyinstatic|douyinliving|snssdk|iesdouyin|byteimg|bytedance|amemv|zjcdn|pstatp|toutiao|xhscdn|xiaohongshu|tikwm|tiktokcdn(-us|-eu)?|tiktokv|tiktok|muscdn|ibytedtos|byteoversea|tiktokcdn-in)\.(com|cn|net)$/.test(m.hostname))return;
+out.set(m.href,ext==='jpg'?(m.pathname.match(/\.(webp|png|avif|gif|jpeg)$/i)?.[1]||ext):ext)}catch{}}
+for(let group of [d.imgurl,d.images,d.pics,d.image_list,d.image,d.imgs,d.live_photo,d.livePhotos]){add(group,'jpg');if(out.size)break}
+if(Array.isArray(d.live_photo))for(let pair of d.live_photo)add(pair?.video||pair?.video_url,'mp4');
+if(!out.size||d.type==='video')add(d.play||d.url||d.video_url||d.video?.url||d.video,Array.isArray(d.url)&&/image|图/.test(d.type)?'jpg':'mp4');
+if(!out.size)add(d.video_backup,'mp4');
+return [...out]}
+async function resolvePost(u,p){
+const c=task=new AbortController(),area=q('#results');
+let endpoints=p==='TikTok'?['tikwm']:p==='抖音'?['meridian','douyin']:['meridian','xhsjx'];
+if(p==='抖音'){let id=u.pathname.match(/\/(?:video|note)\/(\d{15,22})/)?.[1]||u.searchParams.get('modal_id');if(id&&/^\d{15,22}$/.test(id)&&u.hostname.includes('iesdouyin'))u=new URL('https://www.douyin.com/'+(u.pathname.includes('/note/')?'note':'video')+'/'+id)}
+if(location.hostname==='appassets.androidplatform.net'&&p!=='TikTok')endpoints.push('meta');
+if(hosted)endpoints=['account'];
+for(const ep of endpoints){
+if(task!==c)return;
+msg.textContent=(ep===endpoints[0]?t('正在解析',"Resolving "):t('正在尝试备用来源 · ',"Trying another source · "))+label(p)+'…';
+let timer;
+try{
+let ac=new AbortController();c.signal.addEventListener('abort',()=>ac.abort(),{once:true});timer=setTimeout(()=>ac.abort(),16000);
+let api=ep==='meridian'?'https://api.odysphere.tech/jiexi':ep==='tikwm'?'https://www.tikwm.com/api/':'https://api.bugpk.com/api/'+ep;
+let j;if(hosted){j={data:{},list:await api('resolve',{url:u.href})}}else if(ep==='meta')j=await metadata(u,ac.signal);else{let r=await fetch(api+'?url='+encodeURIComponent(u.href),{credentials:'omit',referrerPolicy:'no-referrer',signal:ac.signal,cache:'no-store'});
+j=await r.json()}if(task!==c)return;
+let list=hosted?j.list:items(j);if(!list.length)throw Error();
+msg.textContent=label(p)+(ep==='meta'?t(' · 公开预览（图片可能是封面）'," · Public preview (may show the cover)"):'')+t(' · 找到 '," · ")+list.length+t(' 个文件'," files");record(t('已解析 ',"Resolved ")+label(p));
+for(let [i,[url,ext]] of list.entries()){
+const asset=url;let choices=ext==='mp4'&&list.length===1?[...new Set([url,...items({data:{url:j.data.video_backup}}).map(x=>x[0])])].slice(0,4):[url];
+let row=document.createElement('div'),btn=document.createElement('button'),status=document.createElement('small');
+btn.textContent=hosted&&platform(u)===''?t('下载文件 ↓','Download file ↓'):ext==='mp4'?t('下载视频 ↓',"Download video ↓"):t('保存图片 ',"Save image ")+(i+1)+' ↓';
+row.append(btn,status);area.append(row);
+if(location.hostname==='appassets.androidplatform.net'&&choices.length>1){let alt=document.createElement('button'),index=0;alt.textContent=t('切换下载地址',"Switch link");alt.onclick=()=>{index=(index+1)%choices.length;url=choices[index];status.textContent=t('地址 ',"Source ")+(index+1)+' / '+choices.length+t('，请再点下载'," · Tap download again")};row.append(alt)}
+btn.onclick=async()=>{
+if(hosted){
+btn.disabled=true;try{let g=await api('grant',{asset});if(c.signal.aborted)return;url=g.url;choices=[url,...g.other];showUser(g.user)}
+catch(e){status.textContent=e.message;panel.hidden=false;return}finally{btn.disabled=false}
+}
+if(navigator.userAgent.includes('SnapKeepNative')&&location.hostname==='appassets.androidplatform.net'){
+location.href='snapkeep://save/?ext='+ext.toLowerCase()+'&url='+encodeURIComponent(url);record(t('请求下载 ',"Requested ")+ext);return}
+btn.disabled=true;status.textContent=t(' 正在读取…'," Loading…");
+try{
+let res;
+for(const source of choices){
+if(c.signal.aborted)return;
+let timeout=new AbortController(),limit=setTimeout(()=>timeout.abort(),14000);
+c.signal.addEventListener('abort',()=>timeout.abort(),{once:true});
+try{let response=await fetch(source,{credentials:'omit',referrerPolicy:'no-referrer',signal:timeout.signal});
+if(response.ok&&/^(image|video)\//.test(response.headers.get('content-type')||'')){res=response;break}
+response.body?.cancel()}catch{}finally{clearTimeout(limit)}}
+if(!res)throw Error();
+const bytes=Number(res.headers.get('content-length'));
+if(bytes>268435456){await res.body.cancel();throw Error()}
+status.textContent=bytes?t(' 正在接收 '," Receiving ")+(bytes/1048576).toFixed(1)+t(' MB，请保持页面打开…'," MB · Keep this page open…"):t(' 正在接收文件…'," Receiving file…");
+let blob=await res.blob(),a=document.createElement('a');
+if(!blob.size||c.signal.aborted||blob.size>268435456)throw Error();
+let suffix=({'image/png':'png','image/webp':'webp','image/jpeg':'jpg','image/avif':'avif','video/mp4':'mp4'})[blob.type.split(';')[0]]||ext;
+a.href=URL.createObjectURL(blob);a.download='SnapKeep-'+Date.now()+'.'+suffix;a.textContent=t('点此保存文件',"Save file");btn.replaceWith(a);status.textContent='';a.click();
+if(navigator.canShare&&navigator.share){let files=[new File([blob],a.download,{type:blob.type})];if(navigator.canShare({files})){let share=document.createElement('button');share.textContent=t('分享 / 存到相册',"Share / Save");share.onclick=()=>navigator.share({files}).catch(()=>{});row.append(share)}}c.signal.addEventListener('abort',()=>URL.revokeObjectURL(a.href));
+}catch{
+if(c.signal.aborted)return;
+let el=document.createElement(ext==='mp4'?'video':'img');el.controls=true;el.playsInline=true;el.src=url;el.onerror=()=>{status.textContent=t(' 媒体源限制访问或链接已过期，请重新解析。'," Source blocked or expired. Resolve again.");btn.disabled=false;el.remove()};
+btn.after(el);status.textContent=ext==='mp4'?t(' 文件超过 256 MB 或浏览器无法直接保存，请尝试播放器的下载或分享菜单。'," File over 256 MB or browser restriction. Try the player menu."):t(' 请长按图片保存。'," Press and hold to save.");
+}
+};
+}return
+}catch{if(task!==c)return}finally{clearTimeout(timer)}
+await new Promise(r=>setTimeout(r,1200))
+}
+if(task===c)msg.textContent=p==='小红书'?t('小红书接口暂未返回可用文件。若已有原始图片或视频直链，可粘贴直链保存。',"RedNote did not return a file. Try a direct media link."):t('没能获取公开媒体。请重新复制作品链接，或稍后重试。私密、付费和受限内容不支持解析。',"Unable to get media. Try a fresh public link. Private, paid and restricted files are unsupported.")
+}
+q('#go').onclick=async()=>{
+reset();let u;try{u=extract(box.value)}catch{msg.textContent=t('请粘贴有效的公开作品或 HTTPS 文件链接。',"Paste a valid post or HTTPS file link.");return}
+if(hosted&&!account){panel.hidden=false;notice.textContent=t('请先注册或登录。','Sign in or register first.');return}
+let p=platform(u);if(hosted&&!p)p=t('媒体','Media');if(p)return resolvePost(u,p);
+let ext=u.pathname.match(/\.(mp4|mov|webm|m4v|jpg|jpeg|png|gif|webp|avif|mp3|wav|m4a|ogg)$/i)?.[1];
+if(!ext){msg.textContent=t('暂不支持此链接，请复制作品分享链接或媒体直链。',"Unsupported link. Use a post or direct media link.");q('details').open=true;return}
+link.href=u.href;link.textContent=t('打开原文件 · ',"Open original · ")+u.hostname+' ↗';link.hidden=false;
+if(location.hostname==='appassets.androidplatform.net'&&navigator.userAgent.includes('SnapKeepNative')){
+record(t('请求系统下载 ',"Requested download ")+ext);location.href='snapkeep://save/?url='+encodeURIComponent(u.href);return}
+if(/iPhone|iPad/.test(navigator.userAgent)||navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent)){msg.textContent=t('点下方原文件，再用分享菜单保存。',"Open the file below, then use Share to save.");record(t('识别 ',"Detected ")+ext);return}
+const c=task=new AbortController();msg.textContent=t('正在获取文件…',"Fetching file…");
+try{let r=await fetch(u.href,{signal:c.signal,credentials:'omit',referrerPolicy:'no-referrer'});
+if(!r.ok||! /^(image|video|audio)\//.test(r.headers.get('content-type')||''))throw Error();
+let reader=r.body.getReader(),parts=[],size=0;
+while(true){let {value,done}=await reader.read();if(done)break;size+=value.length;if(size>33554432){await reader.cancel();throw Error()}parts.push(value)}
+if(c!==task||!size)throw Error();let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(parts,{type:r.headers.get('content-type')}));a.download='SnapKeep-'+Date.now()+'.'+ext;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);record(t('请求浏览器保存 ',"Requested save ")+ext);msg.textContent=t('已请求保存，请检查浏览器下载列表。',"Check the browser downloads list.")
+}catch{if(task===c)msg.textContent=t('无法直接保存或文件超过 32 MB，请打开原文件手动保存。',"File over 32 MB or browser restriction. Save from the original link.")}
+};
+
+</script></html>
