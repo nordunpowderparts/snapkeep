@@ -11,10 +11,10 @@ jobs:
       - run: |
           python3 -u - <<'PY'
           import requests,time,urllib.parse as up
-          samples=['https://www.douyin.com/note/7675010865947858341','https://www.iesdouyin.com/share/note/7616399587141737704/']+['https://xhslink.com/o/'+s for s in '9vn972e6y4H 8fOnZMzeiX6 2AekhokTCiX 9iiorhctzSE 6oKW7wkJf09 rYIbArDyCa'.split()]
+          samples=['https://www.douyin.com/video/7616399587141737704','https://www.douyin.com/video/7675010865947858341','https://www.douyin.com/note/7616399587141737704']+['https://www.xiaohongshu.com/explore/'+s for s in '69cd6217000000001a029ac3 64b75f2a000000002b038d50 6a3c7aa6000000001003e071 68dd2cc5000000000302f847'.split()]
           headers={'Origin':'https://nordunpowderparts.github.io'}
           for i,url in enumerate(samples):
-            for api in ['https://api.odysphere.tech/jiexi']:
+            for api in ['https://api.odysphere.tech/jiexi/'+('douyin' if i<3 else 'xhs')]:
               try:
                 time.sleep(1.2)
                 r=requests.get(api,params={'url':url},headers=headers,timeout=14)
