@@ -23,3 +23,27 @@ jobs:
           sha256sum -c SHA256SUMS.txt
           unzip -t SnapKeep.apk
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose SnapKeep.apk
+
+      - name: Browser integration checks
+        run: |
+          npm install --ignore-scripts playwright-core@1.56.1
+          node - <<'JS'
+          const {chromium}=require('playwright-core');
+          (async()=>{
+            const browser=await chromium.launch({channel:'chrome',headless:true});
+            try{
+              const page=await browser.newPage({viewport:{width:390,height:844}});
+              page.on('pageerror',e=>console.log(e.message));
+              await page.goto('https://nordunpowderparts.github.io/snapkeep/?check='+Date.now());
+              await page.getByText('SNAPKEEP 0.2').waitFor({timeout:15000});
+              await page.route('https://api.bugpk.com/**',r=>r.fulfill({headers:{'Access-Control-Allow-Origin':'*'},json:{code:200,data:r.request().url().includes('xhsjx')?{imgurl:['https://sns-webpic-qc.xhscdn.com/1','https://sns-webpic-qc.xhscdn.com/2']}:{url:'https://v3.douyinvod.com/v'}}}));
+              for(const [url,count] of [['https://v.douyin.com/demo/',1],['http://xhslink.com/a/test',2],['https://www.tiktok.com/@scout2015/video/6718335390845095173',1]]){
+                await page.fill('textarea','分享 '+url+' 点击查看');
+                await page.click('#go');
+                await page.locator('#results button').nth(count-1).waitFor({timeout:23000});
+                console.log('results',await page.locator('#results').innerText());
+                if(!page.url().startsWith('https://nordunpowderparts.github.io/snapkeep/'))throw Error('Unexpected navigation');
+              }
+            }finally{await browser.close()}
+          })().catch(e=>{console.error(e);process.exit(1)})
+          JS
