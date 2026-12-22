@@ -11,9 +11,9 @@ jobs:
       - run: |
           python3 - <<'PY'
           import requests,time
-          for api,url in [('videoapi','https://www.douyin.com/video/7589124148631309608'),('short_videos','https://www.douyin.com/video/7553198252665933065'),('xhs','https://xhslink.com/o/845VVSPvjYR'),('short_videos','https://xhslink.com/o/7ncNUxICbbN'),('xhsjx','https://www.xiaohongshu.com/explore/6a3c7aa6000000001003e071')]:
+          for api,url in [('douyin','https://www.douyin.com/video/7589124148631309608'),('douyin','https://v.douyin.com/eEEfBw-3-pQ/'),('xhsjx','https://xhslink.com/o/845VVSPvjYR'),('xhs','https://xhslink.com/o/845VVSPvjYR'),('xhsjx','https://www.xiaohongshu.com/explore/68dd2cc5000000000302f847')]:
               try:
-                  r=requests.get('https://www.tikwm.com/api/' if api=='tikwm' else 'https://api.lalkk.com/'+api+'/' if api in ('videoapi','xhs') else 'https://api.bugpk.com/api/'+api,params={'url':url},headers={'Origin':'https://nordunpowderparts.github.io'},timeout=12)
+                  r=requests.get('https://www.tikwm.com/api/' if api=='tikwm' else 'https://api.bugpk.com/api/'+api,params={'url':url},headers={'Origin':'https://nordunpowderparts.github.io'},timeout=12)
                   print(api,r.status_code,r.headers.get('Access-Control-Allow-Origin'),r.headers.get('content-type'))
                   j=r.json()
                   d=j.get('data') or {}
