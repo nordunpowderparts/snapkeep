@@ -11,10 +11,10 @@ jobs:
       - run: |
           python3 -u - <<'PY'
           import requests,time,urllib.parse as up
-          samples=['https://www.douyin.com/note/7675010865947858341','https://www.douyin.com/note/7616399587141737704','https://xhslink.com/o/3vg0cjMwxyx','https://xhslink.com/o/845VVSPvjYR','https://xhslink.com/o/9iiorhctzSE']
+          samples=['https://v.douyin.com/KL1Uf9TmtB4/','https://v.douyin.com/YCL6_W0Dpk8/','https://xhslink.com/o/4iU6H2cknfb','https://xhslink.com/o/7ncNUxICbbN']
           headers={'Origin':'https://nordunpowderparts.github.io'}
           for i,url in enumerate(samples):
-            for api in ['https://www.cunyuapi.top/'+('dy_video' if i<2 else 'xhs_video'),'https://api.xhus.cn/api/'+('douyin' if i<2 else 'xhsjx')]:
+            for api in ['https://api.odysphere.tech/jiexi','https://www.cunyuapi.top/'+('dy_video' if i<2 else 'xhs_video')]:
               try:
                 time.sleep(1.2)
                 r=requests.post(api,data={"content":url},headers=headers,timeout=10) if "cunyu" in api else requests.get(api,params={'url':url},headers=headers,timeout=14)
@@ -28,8 +28,8 @@ jobs:
                   if isinstance(v,list):v=v[0]
                   if isinstance(v,dict):v=v.get('url') or v.get('image')
                   host=up.urlparse(v).hostname or ''
-                  print(k,host)
-                  if not host.endswith(('.xhscdn.com','.xiaohongshu.com','.douyinvod.com','.douyinpic.com','.snssdk.com')):continue
+                  print(k,host,len(d[k]) if isinstance(d[k],list) else 1)
+                  if not host.endswith(('.xhscdn.com','.xiaohongshu.com','.douyinvod.com','.douyinpic.com','.byteimg.com','.snssdk.com')):continue
                   with requests.get(v.replace('http://','https://'),stream=True,headers={**headers,'Range':'bytes=0-127'},timeout=8,allow_redirects=False) as m:
                     print('file',m.status_code,m.headers.get('content-type'),m.headers.get('access-control-allow-origin'),next(m.iter_content(16)).hex())
               except Exception as e:print(type(e).__name__)
