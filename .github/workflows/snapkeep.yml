@@ -40,35 +40,113 @@ jobs:
           <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#eff8f4"><meta name="referrer" content="no-referrer"><link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png"><title>拾存</title>
           <style>
           *{box-sizing:border-box}body{margin:auto;max-width:520px;padding:28px 20px 40px;color:#123c34;background:#eff8f4;font:16px/1.6 system-ui}header,nav{display:flex;align-items:center;justify-content:space-between}b{font-size:22px}i{background:#0b6454;color:white;padding:5px 11px;border-radius:13px;font-style:normal}small,p,summary{color:#50716a;font-size:14px}h1{margin:32px 0 12px;font-size:27px}section{padding:16px;background:white;border-radius:22px;box-shadow:0 8px 30px #163e3410}textarea,button,a{font:inherit;border:0;border-radius:13px}textarea{padding:12px;resize:vertical;width:100%;background:#f4f8f7;color:inherit}button,a{display:inline-block;padding:10px 14px;background:#dcf5e9;color:#065344;cursor:pointer;text-decoration:none}nav{margin:8px 0;gap:8px}#go{background:#086854;color:white;flex:1}#msg{overflow-wrap:anywhere}details{margin:18px 0}summary{cursor:pointer}#open{max-width:100%;overflow-wrap:anywhere}a[hidden]{display:none}
-          </style>
-          <header><b><i>↓</i> 拾存</b><small>SNAPKEEP</small></header>
+          #results div{margin-top:12px}#results video,#results img{display:block;width:100%;max-height:380px;object-fit:contain;margin-top:8px}#results small{display:block}</style>
+          <header><b><i>↓</i> 拾存</b><small>SNAPKEEP 0.2</small></header>
           <h1>想保存什么？</h1>
-          <section><textarea rows="4" aria-label="媒体链接" placeholder="粘贴视频、图片或音频的 HTTPS 链接"></textarea>
-          <nav><button id="paste">粘贴</button><button id="clear">清空</button><button id="go">保存文件 ↓</button></nav>
-          <div role="status" id="msg"></div><a hidden id="open" target="_blank" rel="noopener noreferrer"></a></section>
-          <p>支持常见媒体直链。仅保存你有权使用的内容。</p>
-          <details><summary>抖音、小红书等分享链接怎么保存？</summary><p>复制原分享链接，打开下方第三方网站，手动粘贴并解析。拾存不会自动把链接提交给该网站。</p><a href="https://downloader.bhwa233.com/zh" target="_blank" rel="noreferrer noopener">前往 SparkDownloader ↗</a></details>
+          <section><textarea rows="4" aria-label="媒体链接" placeholder="粘贴抖音、小红书、TikTok 分享文案或媒体直链"></textarea>
+          <nav><button id="paste">粘贴</button><button id="clear">清空</button><button id="go">解析 / 保存 ↓</button></nav>
+          <div role="status" id="msg"></div><a hidden id="open" target="_blank" rel="noopener noreferrer"></a><div id="results"></div></section>
+          <p>抖音和小红书解析处于试用阶段，可能失败。点击解析将把公开作品链接（含必要参数）发送给 BugPk（抖音、小红书）或 TikWM（TikTok），安卓还会尝试从公开作品页读取预览。不发送其他文案。请勿提交私密链接。仅保存你有权使用的内容。</p>
+          <details><summary>如何保存图集和视频？</summary><p>粘贴公开作品分享文案，点击解析，再选择要保存的视频或图片。接口不稳定时，请尝试完整作品链接。旧版安卓需要卸载后再安装。</p></details>
           <details><summary>如何在 iPhone 上使用？</summary><p>用 Safari 打开独立网页，点分享，选“添加到主屏幕”。打开媒体后可用分享菜单存储到“文件”，图片也可长按保存。</p></details>
           <details><summary>本机操作记录</summary><p id="log"></p><button id="erase">删除记录</button></details>
           <details id="install" open><summary>安装拾存 · 免费测试版</summary><p>iPhone 请在 Safari 中打开，点分享 → 添加到主屏幕。</p><a href="https://github.com/${{ github.repository }}/releases/latest/download/SnapKeep.apk">下载安卓 APK ↓</a><p>Android 10 及以上 · 测试签名，后续版本可能需要卸载重装。</p></details>
           <aside hidden id="sponsor"></aside>
           <script>
-          if(location.protocol==='file:')document.getElementById('install').remove();
+          if(location.hostname==='appassets.androidplatform.net')document.getElementById('install').remove();
           const q=s=>document.querySelector(s),box=q('textarea'),msg=q('#msg'),link=q('#open');
           let task,logs=[];
           try{logs=JSON.parse(localStorage.getItem('sc1')||'[]')}catch{}
           function render(){q('#log').innerText=logs.join('\n')||'暂无记录';try{localStorage.setItem('sc1',JSON.stringify(logs))}catch{}}
           render();q('#erase').onclick=()=>{logs=[];render()};
           function record(t){logs=[new Date().toLocaleString()+' '+t,...logs].slice(0,12);render()}
-          function reset(){task?.abort();task=null;msg.textContent='';link.hidden=true;link.removeAttribute('href')}
+          function reset(){q("#results").replaceChildren();task?.abort();task=null;msg.textContent='';link.hidden=true;link.removeAttribute('href')}
           box.oninput=reset;q('#clear').onclick=()=>{reset();box.value='';box.focus()};
           q('#paste').onclick=async()=>{reset();try{box.value=await navigator.clipboard.readText()}catch{box.focus();msg.textContent='请长按输入框粘贴。'}};
+          function platform(u){
+          const h=u.hostname;
+          if(/(^|\.)douyin\.com$/.test(h)||h==='www.iesdouyin.com')return '抖音';
+          if(/(^|\.)(xiaohongshu|xhslink)\.com$/.test(h))return '小红书';
+          if(/(^|\.)tiktok\.com$/.test(h))return 'TikTok';
+          return ''}
+          function extract(t){
+          for(let v of t.match(/https?:\/\/[^\s<>"，。！？【】《》、（）\u4e00-\u9fff]+/gi)||[]){
+          try{let u=new URL(v.replace(/[),.;!]+$/,''));if(u.username||u.password||u.port)continue;
+          if(platform(u)){u.protocol='https:';u.hash='';for(let k of [...u.searchParams.keys()])if(!['xsec_token','xsec_source','modal_id','item_id','note_id'].includes(k))u.searchParams.delete(k)}
+          if(u.protocol==='https:')return u}catch{}}
+          throw Error()}
+          
+          async function metadata(u,signal){
+          let res=await fetch('/meta?url='+encodeURIComponent(u.href),{signal});
+          let html=await res.text(),data={images:[]};
+          for(let [tag] of html.matchAll(/<meta\s[^>]{1,4096}>/gi)){
+          let a={};for(let [,k,v] of tag.matchAll(/(property|name|content)\s*=\s*["']([^"']+)["']/gi))a[k.toLowerCase()]=v.replace(/&amp;/g,'&');
+          let k=a.property||a.name;
+          if(/^og:video(:url|:secure_url)?$/.test(k)&&!data.url)data.url=a.content;
+          if(/^og:image(:url|:secure_url)?$/.test(k))data.images.push(a.content)}
+          if(data.url)data.images=[];
+          return {data}}
+          function items(j){
+          let d=j.data||{},out=new Map();
+          function add(v,ext){
+          if(Array.isArray(v)){v.forEach(x=>add(x,ext));return}
+          if(typeof v==='object'&&v)v=v.image||v.url||v.src||v.url_list?.[0];
+          if(typeof v!=='string'||out.size>=60)return;
+          try{let m=new URL(v.replace(/^http:/,'https:'));
+          if(m.protocol!=='https:'||m.port||m.username||m.password||!/(^|\.)(douyinpic|douyinvod|douyin|douyinstatic|douyinliving|snssdk|iesdouyin|byteimg|bytedance|amemv|zjcdn|pstatp|toutiao|xhscdn|xiaohongshu|tikwm|tiktokcdn(-us|-eu)?|tiktokv|tiktok|muscdn|ibytedtos|byteoversea|tiktokcdn-in)\.(com|cn|net)$/.test(m.hostname))return;
+          out.set(m.href,ext==='jpg'?(m.pathname.match(/\.(webp|png|avif|gif|jpeg)$/i)?.[1]||ext):ext)}catch{}}
+          add(d.imgurl||d.images||d.pics||d.image_list||d.image||d.imgs||d.live_photo||d.livePhotos,'jpg');
+          if(!out.size)add(d.play||d.url||d.video_url||d.video?.url||d.video,Array.isArray(d.url)&&/image|图/.test(d.type)?'jpg':'mp4');
+          return [...out]}
+          async function resolvePost(u,p){
+          const c=task=new AbortController(),area=q('#results');
+          let endpoints=p==='TikTok'?['tikwm']:p==='抖音'?['douyin','short_videos']:['xhsjx','short_videos'];
+          if(location.hostname==='appassets.androidplatform.net'&&p!=='TikTok')endpoints.splice(1,0,'meta');
+          for(const ep of endpoints){
+          if(task!==c)return;
+          msg.textContent='正在解析'+p+'…';
+          let timer;
+          try{
+          let ac=new AbortController();c.signal.addEventListener('abort',()=>ac.abort(),{once:true});timer=setTimeout(()=>ac.abort(),16000);
+          let api=ep==='tikwm'?'https://www.tikwm.com/api/':'https://api.bugpk.com/api/'+ep;
+          let j;if(ep==='meta')j=await metadata(u,ac.signal);else{let r=await fetch(api+'?url='+encodeURIComponent(u.href),{credentials:'omit',referrerPolicy:'no-referrer',signal:ac.signal,cache:'no-store'});
+          j=await r.json()}if(task!==c)return;
+          let list=items(j);if(!list.length)throw Error();
+          msg.textContent=p+(ep==='meta'?' · 公开预览（图片可能是封面）':'')+' · 找到 '+list.length+' 个文件';record('已解析 '+p);
+          for(let [i,[url,ext]] of list.entries()){
+          let row=document.createElement('div'),btn=document.createElement('button'),status=document.createElement('small');
+          btn.textContent=ext==='mp4'?'下载视频 ↓':'保存图片 '+(i+1)+' ↓';
+          row.append(btn,status);area.append(row);
+          btn.onclick=async()=>{
+          if(navigator.userAgent.includes('SnapKeepNative')&&location.hostname==='appassets.androidplatform.net'){
+          location.href='snapkeep://save/?ext='+ext.toLowerCase()+'&url='+encodeURIComponent(url);record('请求下载 '+ext);return}
+          btn.disabled=true;status.textContent=' 正在读取…';
+          try{
+          let res=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal:c.signal});
+          if(!res.ok||! /^(image|video)\//.test(res.headers.get('content-type')||'')||Number(res.headers.get('content-length'))>67108864)throw Error();
+          let reader=res.body.getReader(),parts=[],n=0;while(true){let a=await reader.read();if(a.done)break;n+=a.value.length;if(n>67108864){await reader.cancel();throw Error()}parts.push(a.value)}
+          if(!n||c.signal.aborted)throw Error();
+          let blob=new Blob(parts,{type:res.headers.get('content-type')}),a=document.createElement('a');
+          a.href=URL.createObjectURL(blob);a.download='SnapKeep-'+Date.now()+'.'+ext;a.textContent='点此保存文件';btn.replaceWith(a);status.textContent='';a.click();c.signal.addEventListener('abort',()=>URL.revokeObjectURL(a.href));
+          }catch{
+          if(c.signal.aborted)return;
+          let el=document.createElement(ext==='mp4'?'video':'img');el.controls=true;el.playsInline=true;el.src=url;el.onerror=()=>{status.textContent=' 媒体源限制访问或链接已过期，请重新解析。';btn.disabled=false;el.remove()};
+          btn.after(el);status.textContent=ext==='mp4'?' 浏览器无法直接保存，请尝试播放器的下载或分享菜单。':' 请长按图片保存。';
+          }
+          };
+          }return
+          }catch{if(task!==c)return}finally{clearTimeout(timer)}
+          await new Promise(r=>setTimeout(r,1200))
+          }
+          if(task===c)msg.textContent='没能获取公开媒体。请重新复制作品链接，或稍后重试。私密、付费和受限内容不支持解析。'
+          }
           q('#go').onclick=async()=>{
-          reset();let u;try{u=new URL(box.value.trim());if(u.protocol!=='https:'||u.username||u.password)throw Error()}catch{msg.textContent='请单独粘贴一个完整的 HTTPS 链接。';return}
+          reset();let u;try{u=extract(box.value)}catch{msg.textContent='请粘贴有效的公开作品或 HTTPS 文件链接。';return}
+          let p=platform(u);if(p)return resolvePost(u,p);
           let ext=u.pathname.match(/\.(mp4|mov|webm|m4v|jpg|jpeg|png|gif|webp|avif|mp3|wav|m4a|ogg)$/i)?.[1];
-          if(!ext){msg.textContent='未识别出媒体文件，请查看下方分享链接说明。';q('details').open=true;return}
+          if(!ext){msg.textContent='暂不支持此链接，请复制作品分享链接或媒体直链。';q('details').open=true;return}
           link.href=u.href;link.textContent='打开原文件 · '+u.hostname+' ↗';link.hidden=false;
-          if(location.protocol==='file:'&&navigator.userAgent.includes('SnapKeepNative')){
+          if(location.hostname==='appassets.androidplatform.net'&&navigator.userAgent.includes('SnapKeepNative')){
           record('请求系统下载 '+ext);location.href='snapkeep://save/?url='+encodeURIComponent(u.href);return}
           if(/iPhone|iPad/.test(navigator.userAgent)||navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent)){msg.textContent='点下方原文件，再用分享菜单保存。';record('识别 '+ext);return}
           const c=task=new AbortController();msg.textContent='正在获取文件…';
@@ -81,6 +159,17 @@ jobs:
           };
           </script></html>
           HTML
+          node - <<'JS'
+          const html=require('fs').readFileSync('site/index.html','utf8'),src=html.split('<script>')[1].split('</script>')[0];
+          new Function(src);
+          const {extract,platform,items}=new Function(src.slice(src.indexOf('function platform'),src.indexOf('async function resolvePost'))+';return {extract,platform,items}')();
+          const assert=require('node:assert/strict');
+          for(let [s,p] of [['看看 https://v.douyin.com/abc/ 分享','抖音'],['小红书 http://xhslink.com/a/123。','小红书'],['https://vm.tiktok.com/ABC/','TikTok'],['https://douyin.com.example.org/','']])assert.equal(platform(extract(s)),p);
+          assert.equal(items({data:{imgurl:['http://sns-webpic-qc.xhscdn.com/1','https://sns-webpic-qc.xhscdn.com/2']}}).length,2);
+          assert.equal(items({data:{url:'https://aweme.snssdk.com/aweme/v1/play/?video_id=test'}})[0][1],'mp4');
+          assert.equal(items({data:{play:'https://v16m.tiktokcdn-us.com/abc'}})[0][1],'mp4');
+          assert.equal(items({data:{url:'https://example.org/1'}}).length,0);
+          JS
           cat >Main.java <<'JAVA'
           package app.snapkeep.mobile;
           import android.app.*;
@@ -97,6 +186,36 @@ jobs:
             s.setAllowFileAccess(false);s.setAllowContentAccess(false);
             s.setUserAgentString(s.getUserAgentString()+" SnapKeepNative");
             w.setWebViewClient(new WebViewClient(){
+             public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r){
+              Uri u=r.getUrl();
+              if("appassets.androidplatform.net".equals(u.getHost())){
+               if("/meta".equals(u.getPath())){
+                          try{
+                           java.net.URL target=new java.net.URL(u.getQueryParameter("url"));
+                           for(int k=0;k<5;k++){
+                            if(!"https".equals(target.getProtocol())||target.getUserInfo()!=null||target.getPort()!=-1||!target.getHost().matches("(?i)([a-z0-9-]+\\.)*(douyin|iesdouyin|xiaohongshu|xhslink|rednote)\\.com"))break;
+                            java.net.HttpURLConnection h=(java.net.HttpURLConnection)target.openConnection();
+                            h.setInstanceFollowRedirects(false);h.setConnectTimeout(5000);h.setReadTimeout(7000);
+                            try{
+                             int code=h.getResponseCode();
+                             if(code>=300&&code<400){target=new java.net.URL(target,h.getHeaderField("Location"));continue;}
+                             if(code!=200||!String.valueOf(h.getContentType()).startsWith("text/html"))break;
+                             java.io.ByteArrayOutputStream buf=new java.io.ByteArrayOutputStream();
+                             try(java.io.InputStream in=h.getInputStream()){
+                              byte[] block=new byte[8192];int count;
+                              while(buf.size()<3000000&&(count=in.read(block))>0)buf.write(block,0,count);
+                             }
+                             return new WebResourceResponse("text/plain","UTF-8",new java.io.ByteArrayInputStream(buf.toByteArray()));
+                            }finally{h.disconnect();}
+                           }
+                          }catch(Exception ignored){}
+                          return new WebResourceResponse("text/plain","UTF-8",null);
+                         }
+               boolean icon="/icon.png".equals(u.getPath());
+               try{return new WebResourceResponse(icon?"image/png":"text/html","UTF-8",getAssets().open(icon?"icon.png":"index.html"));}catch(Exception e){return new WebResourceResponse("text/plain","UTF-8",null);}
+              }
+              return null;
+             }
              public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){
               if(!r.isForMainFrame())return true;
               Uri x=r.getUrl();
@@ -106,9 +225,10 @@ jobs:
                 Uri u=Uri.parse(x.getQueryParameter("url"));
                 if(!"https".equals(u.getScheme())||u.getHost()==null||u.getUserInfo()!=null)throw new Exception();
                 String path=u.getPath(), ext=path.substring(path.lastIndexOf('.')+1);
+                if(x.getQueryParameter("ext")!=null)ext=x.getQueryParameter("ext");
                 if(!ext.matches("(?i)mp4|mov|webm|m4v|jpg|jpeg|png|gif|webp|avif|mp3|wav|m4a|ogg"))throw new Exception();
                 String name="SnapKeep-"+System.currentTimeMillis()+"."+ext;
-                DownloadManager.Request d=new DownloadManager.Request(u).setTitle(name)
+                DownloadManager.Request d=new DownloadManager.Request(u).setTitle(name).setMimeType(android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext.toLowerCase(java.util.Locale.ROOT)))
                  .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS,name)
                  .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
                 getSystemService(DownloadManager.class).enqueue(d);
@@ -118,12 +238,12 @@ jobs:
               return true;
              }
             });
-            w.loadUrl("file:///android_asset/index.html");
+            w.loadUrl("https://appassets.androidplatform.net/index.html");
            }
           }
           JAVA
           cat >AndroidManifest.xml <<'XML'
-          <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.snapkeep.mobile" android:versionCode="1" android:versionName="0.1">
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.snapkeep.mobile" android:versionCode="2" android:versionName="0.2">
           <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="35"/>
           <uses-permission android:name="android.permission.INTERNET"/>
           <application android:icon="@drawable/icon" android:label="拾存" android:allowBackup="false" android:usesCleartextTraffic="false" android:theme="@android:style/Theme.Material.Light.NoActionBar">
@@ -149,7 +269,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          gh release create "test-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" SnapKeep.apk SHA256SUMS.txt --target "$GITHUB_SHA" --latest --title "拾存 0.1 · 公开测试" --notes "Android 10 及以上。临时签名，更新可能需要卸载重装。仅供保存有权使用的媒体直链。"
+          gh release create "test-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" SnapKeep.apk SHA256SUMS.txt --target "$GITHUB_SHA" --latest --title "拾存 0.2 · 公开测试" --notes "Android 10 及以上。临时签名，更新可能需要卸载重装。新增抖音、小红书和 TikTok 公开分享链接解析，依赖第三方服务。"
   web:
     needs: build
     runs-on: ubuntu-latest
