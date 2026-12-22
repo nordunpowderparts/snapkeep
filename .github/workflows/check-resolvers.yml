@@ -1,0 +1,23 @@
+name: Test public media APIs
+on:
+  push:
+    paths: ['.github/workflows/check-resolvers.yml']
+  workflow_dispatch:
+permissions: {}
+jobs:
+  samples:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          python3 - <<'PY'
+          import requests,time
+          for api,url in [('short_videos','https://v.douyin.com/eEEfBw-3-pQ/'),('xhsjx','https://xhslink.com/a/ibIhd5Wfzr1eb'),('short_videos','https://www.tiktok.com/@scout2015/video/6718335390845095173'),('tikwm','https://www.tiktok.com/@scout2015/video/6718335390845095173')]:
+              try:
+                  r=requests.get('https://www.tikwm.com/api/' if api=='tikwm' else 'https://api.bugpk.com/api/'+api,params={'url':url},headers={'Origin':'https://nordunpowderparts.github.io'},timeout=12)
+                  print(api,r.status_code,r.headers.get('Access-Control-Allow-Origin'),r.headers.get('content-type'))
+                  j=r.json()
+                  d=j.get('data') or {}
+                  print(j.get('code'),str(j.get('msg'))[:75],list(d)[:30],str(d.get('url') or d.get('play'))[:45])
+              except Exception as e: print(str(e)[:130])
+              time.sleep(1.3)
+          PY
