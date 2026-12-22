@@ -9,28 +9,33 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          python3 -u - <<'PY'
-          import requests,time,urllib.parse as up
-          samples=['https://v.douyin.com/KL1Uf9TmtB4/','https://v.douyin.com/YCL6_W0Dpk8/','https://xhslink.com/o/4iU6H2cknfb','https://xhslink.com/o/7ncNUxICbbN']
-          headers={'Origin':'https://nordunpowderparts.github.io'}
-          for i,url in enumerate(samples):
-            for api in ['https://api.odysphere.tech/jiexi','https://www.cunyuapi.top/'+('dy_video' if i<2 else 'xhs_video')]:
-              try:
-                time.sleep(1.2)
-                r=requests.post(api,data={"content":url},headers=headers,timeout=10) if "cunyu" in api else requests.get(api,params={'url':url},headers=headers,timeout=14)
-                print(i,api,r.status_code,r.headers.get('Access-Control-Allow-Origin'))
-                j=r.json()
-                d=j.get('data') or j
-                print(j.get('code'),str(j.get('msg') or j.get('message'))[:38],list(d)[:24])
-                for k in ['img','url','video','images','imgurl','pics','video_url']:
-                  v=d.get(k)
-                  if not v:continue
-                  if isinstance(v,list):v=v[0]
-                  if isinstance(v,dict):v=v.get('url') or v.get('image')
-                  host=up.urlparse(v).hostname or ''
-                  print(k,host,len(d[k]) if isinstance(d[k],list) else 1)
-                  if not host.endswith(('.xhscdn.com','.xiaohongshu.com','.douyinvod.com','.douyinpic.com','.byteimg.com','.snssdk.com')):continue
-                  with requests.get(v.replace('http://','https://'),stream=True,headers={**headers,'Range':'bytes=0-127'},timeout=8,allow_redirects=False) as m:
-                    print('file',m.status_code,m.headers.get('content-type'),m.headers.get('access-control-allow-origin'),next(m.iter_content(16)).hex())
-              except Exception as e:print(type(e).__name__)
-          PY
+          npm install --ignore-scripts playwright-core@1.56.1
+          node - <<'JS'
+          const {chromium}=require('playwright-core');
+          (async()=>{
+            let b=await chromium.launch({channel:'chrome',headless:true})
+            try{
+              let page=await b.newPage({viewport:{width:390,height:844}});
+              await page.goto('https://nordunpowderparts.github.io/snapkeep/');
+              let total=0;
+              for(const [id,n] of [['KL1Uf9TmtB4',14],['YCL6_W0Dpk8',15]]){
+                await page.fill('textarea','分享 https://v.douyin.com/'+id+'/ 打开抖音');
+                await page.click('#go');
+                let rows=page.locator('#results > div');
+                await rows.nth(n-1).waitFor({timeout:44000});
+                for(let i=0;i<n;i++){
+                  try{
+                    const [down]=await Promise.all([page.waitForEvent('download',{timeout:16000}),rows.nth(i).locator('button').first().click()]);
+                    const fs=require('fs'),path=await down.path(),head=Buffer.alloc(16);
+                    fs.readSync(fs.openSync(path,'r'),head,0,16,0);
+                    if(head.toString('ascii',8,12)!=='WEBP'&&!['ffd8ff','89504e'].includes(head.toString('hex',0,3)))throw Error('media type');
+                    console.log(id,i+1,fs.statSync(path).size,down.suggestedFilename().split('.').pop());
+                    await down.delete();total++;
+                  }catch(e){console.log('Failed',id,i+1,e.name);if(i===0)break}
+                }
+              }
+              console.log('Verified',total);
+              if(total!==29)throw Error('Incomplete gallery')
+            }finally{await b.close()}
+          })().catch(e=>{console.error(e);process.exit(1)})
+          JS
