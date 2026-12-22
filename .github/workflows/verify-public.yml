@@ -53,16 +53,23 @@ jobs:
                 if(!page.url().startsWith('https://nordunpowderparts.github.io/snapkeep/'))throw Error('Unexpected navigation');
               }
               await page.unrouteAll();
-              await page.fill('textarea','https://www.douyin.com/video/7589124148631309608');
+              page.on('response',r=>{if(r.url().includes('douyinvod.com'))console.log('media',r.status(),r.headers()['content-length'],r.headers()['content-type'])});
+              page.on('requestfailed',r=>console.log('network',new URL(r.url()).hostname,r.failure()?.errorText));
+              let done=false;
+              for(const id of ['7589124148631309608','7553198252665933065','7587074832588655881']){
+              try{
+              await page.fill('textarea','https://www.douyin.com/video/'+id);
               await page.click('#go');
               await page.locator('#results button').first().waitFor({timeout:40000});
               console.log('Live resolver OK');
-              const [media]=await Promise.all([page.waitForEvent('download',{timeout:65000}),page.locator('#results button').first().click()]);
+              const [media]=await Promise.all([page.waitForEvent('download',{timeout:22000}),page.locator('#results button').first().click()]);
               const fs=require('fs'),path=await media.path();
               const head=Buffer.alloc(16);fs.readSync(fs.openSync(path,'r'),head,0,16,0);
               if(head.toString('ascii',4,8)!=='ftyp')throw Error('Invalid video signature');
               console.log('Live MP4 downloaded bytes',fs.statSync(path).size);
-              await media.delete()
+              await media.delete();done=true;break
+              }catch(e){console.log(id,await page.locator('#msg').innerText(),await page.locator('#results').innerText())}}
+              if(!done)throw Error("No completed MP4")
             }finally{await browser.close()}
           })().catch(e=>{console.error(e);process.exit(1)})
           JS
