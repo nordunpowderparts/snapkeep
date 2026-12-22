@@ -11,15 +11,26 @@ jobs:
       - run: |
           python3 -u - <<'PY'
           import requests,time,urllib.parse as up
-          samples=['https://www.douyin.com/note/7616399587141737704','https://www.douyin.com/video/7589124148631309608','https://xhslink.com/o/5EY4JTCKXTr','https://xhslink.com/o/9A6UY1YlD6g','https://xhslink.com/a/cEUvjvndbsAdb']
+          samples=['https://www.douyin.com/note/7675010865947858341','https://www.iesdouyin.com/share/note/7616399587141737704/']+['https://xhslink.com/o/'+s for s in '9vn972e6y4H 8fOnZMzeiX6 2AekhokTCiX 9iiorhctzSE 6oKW7wkJf09 rYIbArDyCa'.split()]
           headers={'Origin':'https://nordunpowderparts.github.io'}
-          import re
-          samples[:2]=['https://www.iesdouyin.com/share/note/7616399587141737704/','https://www.iesdouyin.com/share/video/7589124148631309608/']
           for i,url in enumerate(samples):
-            try:
-              r=requests.get(url,timeout=10)
-              print(i,r.status_code,up.urlparse(r.url).hostname,len(r.content),[k for k in ['og:image','og:video','videoObject','imageList','masterUrl','videoData','imagePostInfo','playAddr','item_list','image_post_info','downloadAddr','_ROUTER_DATA','__INITIAL_STATE__','downloadUrl'] if k in r.text])
-              print(re.findall(r'<meta [^>]*?(?:property|name)="(og:[^"]+)"',r.text)[:20])
-            except Exception as e:print(type(e).__name__)
-            time.sleep(1.5)
+            for api in ['https://api.odysphere.tech/jiexi']:
+              try:
+                time.sleep(1.2)
+                r=requests.get(api,params={'url':url},headers=headers,timeout=14)
+                print(i,api,r.status_code,r.headers.get('Access-Control-Allow-Origin'))
+                j=r.json()
+                d=j.get('data') or {}
+                print(j.get('code'),str(j.get('msg') or j.get('message'))[:38],list(d)[:24])
+                for k in ['url','video','images','imgurl','pics','video_url']:
+                  v=d.get(k)
+                  if not v:continue
+                  if isinstance(v,list):v=v[0]
+                  if isinstance(v,dict):v=v.get('url') or v.get('image')
+                  host=up.urlparse(v).hostname or ''
+                  print(k,host)
+                  if not host.endswith(('.xhscdn.com','.douyinvod.com','.douyinpic.com','.snssdk.com')):continue
+                  with requests.get(v.replace('http://','https://'),stream=True,headers={**headers,'Range':'bytes=0-127'},timeout=8,allow_redirects=False) as m:
+                    print('file',m.status_code,m.headers.get('content-type'),m.headers.get('access-control-allow-origin'),next(m.iter_content(16)).hex())
+              except Exception as e:print(type(e).__name__)
           PY
