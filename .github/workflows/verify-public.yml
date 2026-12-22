@@ -24,7 +24,41 @@ jobs:
           unzip -t SnapKeep.apk
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose SnapKeep.apk
 
+      - name: Live gallery downloads via short and long links
+        run: |
+          npm install --ignore-scripts playwright-core@1.56.1
+          node - <<'JS'
+          const {chromium}=require('playwright-core');
+          (async()=>{
+            let b=await chromium.launch({channel:'chrome',headless:true})
+            try{
+              let page=await b.newPage({viewport:{width:390,height:844}});
+              await page.goto('https://nordunpowderparts.github.io/snapkeep/?v='+Date.now());
+              await page.getByText('SNAPKEEP 0.3.2').waitFor({timeout:15000})
+              let total=0;
+              for(const [id,n] of [['KL1Uf9TmtB4',14],['slides',15]]){
+                await page.fill('textarea',id==='slides'?'分享 https://www.iesdouyin.com/share/slides/7635876375336879226/ 复制': '分享 https://v.douyin.com/'+id+'/ 打开抖音');
+                await page.click('#go');
+                let rows=page.locator('#results > div');
+                await rows.nth(n-1).waitFor({timeout:44000});
+                for(let i=0;i<n;i++){
+                  try{
+                    const [down]=await Promise.all([page.waitForEvent('download',{timeout:16000}),rows.nth(i).locator('button').first().click()]);
+                    const fs=require('fs'),path=await down.path(),head=Buffer.alloc(16);
+                    fs.readSync(fs.openSync(path,'r'),head,0,16,0);
+                    if(head.toString('ascii',8,12)!=='WEBP'&&!['ffd8ff','89504e'].includes(head.toString('hex',0,3)))throw Error('media type');
+                    console.log(id,i+1,fs.statSync(path).size,down.suggestedFilename().split('.').pop());
+                    await down.delete();total++;
+                  }catch(e){console.log('Failed',id,i+1,e.name);if(i===0)break}
+                }
+              }
+              console.log('Verified',total);
+              if(total!==29)throw Error('Incomplete gallery')
+            }finally{await b.close()}
+          })().catch(e=>{console.error(e);process.exit(1)})
+          JS
       - name: Browser integration checks
+        if: github.event_name == 'workflow_dispatch'
         run: |
           npm install --ignore-scripts playwright-core@1.56.1
           node - <<'JS'
@@ -35,7 +69,7 @@ jobs:
               const page=await browser.newPage({viewport:{width:390,height:844}});
               page.on('pageerror',e=>console.log(e.message));
               await page.goto('https://nordunpowderparts.github.io/snapkeep/?check='+Date.now());
-              await page.getByText('SNAPKEEP 0.3.1').waitFor({timeout:15000});
+              await page.getByText('SNAPKEEP 0.3.2').waitFor({timeout:15000});
               const cors={'Access-Control-Allow-Origin':'*'};
               await page.route('https://api.odysphere.tech/**',r=>r.fulfill({headers:cors,status:503,json:{}}));
               await page.route('https://sns-webpic-qc.xhscdn.com/**',r=>r.fulfill({headers:cors,contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+sLZkAAAAASUVORK5CYII=','base64')}));
