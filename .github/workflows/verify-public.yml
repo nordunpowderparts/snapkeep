@@ -1,0 +1,25 @@
+name: Public download check
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/verify-public.yml']
+permissions: {}
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check anonymous access
+        run: |
+          set -eu
+          base=https://github.com/nordunpowderparts/snapkeep/releases/latest/download
+          curl -fsSL --retry 3 https://nordunpowderparts.github.io/snapkeep/ -o index.html
+          grep -Fq "$base/SnapKeep.apk" index.html
+          grep -Fq '<title>拾存</title>' index.html
+          echo "Public HTML OK"
+          curl -fsSL --retry 3 "$base/SnapKeep.apk" -o SnapKeep.apk
+          curl -fsSL --retry 3 "$base/SHA256SUMS.txt" -o SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+          unzip -t SnapKeep.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose SnapKeep.apk
